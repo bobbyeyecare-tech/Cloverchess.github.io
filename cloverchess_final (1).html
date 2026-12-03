@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloverChess — Play your next move</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>if(typeof Chess==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js"><\\/script>')}</script>
+<style>
+:root{--bg:#17191c;--panel:#22262b;--panel2:#292e34;--line:#383e46;--text:#f4f1eb;--muted:#a8adb4;--orange:#f28a28;--orange2:#ffad52;--light:#f0d9b5;--dark:#b8794e;--green:#7caa70;--sq-light:#e8d6b9;--sq-dark:#b77952;--board-size:min( min(68vh,620px), calc(100vw - 36px));}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;color:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 4.5%;background:#1e2125;border-bottom:1px solid #30353b;position:sticky;top:0;z-index:5}.brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:23px;letter-spacing:-.8px}.clover{width:34px;height:34px;border-radius:11px;background:var(--orange);display:grid;place-items:center;color:#242424;font-size:22px;box-shadow:0 5px 18px #f28a2838}.brand span{color:var(--orange)}.nav{display:flex;gap:7px;align-items:center}.navbtn,.subtle{background:transparent;color:#c7cbd0;padding:10px 14px;border-radius:9px;font-weight:650}.navbtn:hover,.subtle:hover{background:#ffffff0d;color:white}.navbtn.active{color:var(--orange);background:#f28a2817}.auth{display:flex;gap:9px}.btn{padding:10px 16px;border-radius:9px;font-weight:750;transition:.16s}.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}.primary{background:var(--orange);color:#21170e;box-shadow:0 4px 15px #f28a2825}.secondary{background:#343a42;color:#f1f1f1;border:1px solid #454c55}.small{padding:7px 11px;font-size:13px}.shell{max-width:1250px;margin:0 auto;padding:34px 24px 70px}.page{display:none}.page.active{display:block}.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center;padding:30px 0 44px}.eyebrow{color:var(--orange2);font-weight:800;text-transform:uppercase;letter-spacing:1.6px;font-size:11px}.hero h1{font-size:clamp(38px,5vw,62px);line-height:1.04;letter-spacing:-2.5px;margin:13px 0 15px;max-width:600px}.hero h1 em{font-style:normal;color:var(--orange)}.hero p{color:var(--muted);font-size:17px;max-width:520px}.hero-actions{display:flex;gap:11px;margin-top:25px;flex-wrap:wrap}.mini-board .l{background:var(--sq-light)}.mini-board .d{background:var(--sq-dark)}.section-head{display:flex;justify-content:space-between;align-items:end;margin:15px 0 17px}.section-head h2{margin:0;font-size:24px;letter-spacing:-.6px}.section-head p{margin:4px 0 0;color:var(--muted)}.mode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.mode-card,.tile{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px;text-align:left;transition:.16s}.mode-card:hover,.tile:hover{border-color:#a85f28;transform:translateY(-2px);background:#292d32}.mode-icon{font-size:24px;margin-bottom:10px}.mode-card strong{display:block;font-size:17px}.mode-card span{color:var(--muted);font-size:12px}.mode-card.selected{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange);background:#f28a2810}.tile h3{margin:0 0 5px}.tile p{margin:0;color:var(--muted);font-size:13px}.game-layout{display:grid;grid-template-columns:minmax(280px,var(--board-size)) minmax(260px,340px);gap:25px;justify-content:center;align-items:start}.board-wrap{width:var(--board-size);max-width:100%;position:relative}.playerbar{height:48px;display:flex;align-items:center;justify-content:space-between;color:#d9dce0;padding:0 4px}.player-meta{display:flex;gap:10px;align-items:center}.avatar{width:30px;height:30px;border-radius:8px;background:#414850;display:grid;place-items:center;font-weight:800;color:var(--orange2)}.rating{color:var(--muted);font-size:12px}.board-frame{width:100%;display:grid;grid-template-columns:22px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 22px;gap:0}
+.board{grid-column:2;grid-row:1;width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border-radius:7px;overflow:hidden;box-shadow:0 12px 36px #0006;user-select:none;touch-action:manipulation}
+.rank-labels{grid-column:1;grid-row:1;display:grid;grid-template-rows:repeat(8,1fr);align-items:center;text-align:center;color:var(--muted);font-size:11px;font-weight:800;padding-right:5px}
+.file-labels{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(8,1fr);align-items:center;text-align:center;color:var(--muted);font-size:11px;font-weight:800;padding-top:4px}
+.opponent-card{display:flex;align-items:center;gap:10px;padding:10px;background:#1a1d21;border:1px solid var(--line);border-radius:9px;margin:0 0 14px}
+.opponent-card>div:nth-child(2){flex:1}.opponent-card small{display:block;color:var(--muted);font-size:11px}
+.hero-simple{grid-template-columns:1fr;min-height:280px;padding:45px 0 55px}
+.hero-simple h1{font-size:clamp(48px,7vw,76px)}
+.square .coord{display:none}.square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;cursor:pointer}.square.light{background:var(--sq-light)}.square.dark{background:var(--sq-dark)}.square.selected:after{content:"";position:absolute;inset:0;background:#f5d34c88}.square.last:before{content:"";position:absolute;inset:0;background:#f4d64d55}.square.legal:after{content:"";position:absolute;width:25%;height:25%;border-radius:50%;background:#1b242a55}.square.capture:after{content:"";position:absolute;inset:4px;border:5px solid #27323a77;border-radius:50%}.piece{position:relative;z-index:1;font-family:"DejaVu Sans",serif;font-size:clamp(27px,5.5vw,62px);line-height:1;cursor:grab;filter:drop-shadow(0 2px 1px #0005)}.piece.white{color:#fffaf0;text-shadow:0 1px 2px #60452c,1px 0 #60452c,-1px 0 #60452c,0 -1px #60452c}.piece.black{color:#282b2f;text-shadow:0 1px 1px #fff5}.coord{position:absolute;font-size:10px;font-weight:800;opacity:.75;z-index:2;left:3px;top:2px;pointer-events:none}.light .coord{color:#9c6846}.dark .coord{color:#f4e1ca}.side-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.panel-head{padding:17px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.panel-head h3{margin:0;font-size:17px}.panel-body{padding:17px}.clock-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}.clock{background:#181b1f;border:1px solid #3a4148;padding:12px;border-radius:10px;color:var(--muted);font-size:11px}.clock strong{display:block;color:white;font-size:26px;font-variant-numeric:tabular-nums}.clock.active{border-color:var(--orange)}.move-list{height:220px;overflow:auto;background:#1b1e22;border-radius:9px;padding:8px;font-variant-numeric:tabular-nums}.move-row{display:grid;grid-template-columns:30px 1fr 1fr;padding:5px 7px;border-radius:5px;color:#d6d8dc}.move-row:nth-child(even){background:#ffffff08}.move-row span:first-child{color:#818891}.control-row{display:flex;gap:7px;margin-top:13px;flex-wrap:wrap}.control-row .btn{flex:1}.hint{font-size:12px;color:var(--muted);margin-top:12px}.page-title{font-size:30px;letter-spacing:-1px;margin:5px 0}.muted{color:var(--muted)}.content-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.card h3{margin:0 0 15px}.form-row{display:flex;gap:9px}.field{width:100%;background:#171a1e;border:1px solid #414850;color:white;padding:11px 12px;border-radius:8px;min-width:0}.list{display:flex;flex-direction:column;gap:9px}.person{display:flex;align-items:center;gap:10px;padding:10px;background:#1a1d21;border-radius:9px}.person .person-info{flex:1}.person small{display:block;color:var(--muted)}.pill{font-size:11px;color:#a9d29a;background:#283b2b;padding:4px 8px;border-radius:20px}.empty{color:var(--muted);text-align:center;padding:28px 10px;border:1px dashed #454c54;border-radius:10px}.setting{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:13px 0;border-bottom:1px solid var(--line)}.setting:last-child{border:0}.setting small{display:block;color:var(--muted)}.switch{accent-color:var(--orange);width:18px;height:18px}.modal-backdrop{display:none;position:fixed;inset:0;background:#0009;z-index:20;align-items:center;justify-content:center;padding:18px}.modal-backdrop.show{display:flex}.modal{width:min(430px,100%);background:#252a30;border:1px solid #454c54;border-radius:16px;padding:23px;box-shadow:0 25px 80px #0009}.modal h2{margin:0 0 5px}.modal p{color:var(--muted);font-size:13px;margin:0 0 18px}.modal input{margin:7px 0}.modal-actions{display:flex;gap:9px;margin-top:14px}.modal-actions>*{flex:1}.error{color:#ff9b82;font-size:12px;min-height:18px}.dropdown-wrap{position:relative}.dropdown{display:none;position:absolute;right:0;top:44px;width:190px;background:#292e34;border:1px solid #454c54;border-radius:10px;padding:6px;z-index:10;box-shadow:0 12px 30px #0008}.dropdown.open{display:block}.dropdown button{width:100%;text-align:left;padding:10px;border-radius:7px;background:transparent}.dropdown button:hover{background:#ffffff10}.dropdown small{display:block;color:var(--muted)}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#f28a28;color:#21170e;font-weight:750;padding:11px 17px;border-radius:9px;z-index:40;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}.footer{border-top:1px solid #30353b;margin-top:50px;padding-top:20px;color:#777f88;font-size:12px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+body.theme-forest{--bg:#17201b;--panel:#202d25;--panel2:#2b3a30;--line:#3b5041;--orange:#8fbf78;--orange2:#b4d69d}
+body.theme-midnight{--bg:#171b2b;--panel:#222941;--panel2:#2c3550;--line:#414d6b;--orange:#8faaff;--orange2:#b6c7ff}
+body.theme-light{--bg:#e9e7e1;--panel:#fff;--panel2:#f1efe9;--line:#d2cec5;--text:#25272a;--muted:#656b72;--orange:#df7923;--orange2:#b65b12}.theme-light .topbar{background:#f7f5ef;border-color:#d2cec5}.theme-light .navbtn,.theme-light .subtle{color:#45494f}.theme-light .secondary{background:#e8e5dd;color:#25272a;border-color:#d0ccc3}.theme-light .card,.theme-light .side-panel,.theme-light .mode-card,.theme-light .tile{box-shadow:0 5px 18px #0000000a}.theme-light .field,.theme-light .move-list,.theme-light .clock,.theme-light .person{background:#f3f1eb;color:#24272a}.theme-light .clock strong{color:#24272a}
+
+.game-layout-clock{grid-template-columns:minmax(340px,calc(var(--board-size) + 62px)) minmax(260px,340px)}
+.board-wrap.with-clock{width:calc(var(--board-size) + 62px);display:grid;grid-template-columns:54px minmax(0,var(--board-size));grid-template-rows:48px auto 48px;column-gap:8px;align-items:stretch}
+.with-clock>.clock-rail{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:48px 0}
+.with-clock>.clock-rail[hidden]{display:none}.with-clock>.playerbar{grid-column:2;height:48px}
+.with-clock>.board-frame{grid-column:2;grid-row:2;width:var(--board-size)}
+.with-clock .clock{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:104px;padding:9px 3px;text-align:center;border-radius:10px;background:#171a1e;border:1px solid #414850;color:#747c85;transition:background .2s,border-color .2s,box-shadow .2s,color .2s}
+.with-clock .clock span{font-size:10px;font-weight:850;letter-spacing:.8px}
+.with-clock .clock strong{font-size:18px;color:#777f88;font-variant-numeric:tabular-nums}
+.with-clock .clock.active{background:#342619;border-color:var(--orange);color:var(--orange2);box-shadow:0 0 18px #f28a2830}
+.with-clock .clock.active strong{color:#fff0dc}
+.square.selected:after{content:"";position:absolute;inset:0;background:#3985e8a8;z-index:0}
+.square.last:before{content:"";position:absolute;inset:0;background:#3985e866;z-index:0}
+.square.legal:after{content:"";position:absolute;width:25%;height:25%;border-radius:50%;background:#2678d8b8;z-index:0}
+.square.capture:after{content:"";position:absolute;inset:4px;border:5px solid #287bd8b8;border-radius:50%;z-index:0}
+.piece{animation:piece-arrive .16s ease-out both;transform-origin:center}
+@keyframes piece-arrive{0%{opacity:.45;transform:scale(.78) translateY(-3px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.piece.white{color:#fff;text-shadow:0 1px 2px #3d3024,1px 0 #3d3024,-1px 0 #3d3024,0 -1px #3d3024}
+.piece.black{color:#24272b;text-shadow:0 1px 1px #fff8,1px 0 #fff4,-1px 0 #fff4}
+
+@media(max-width:850px){.hero{grid-template-columns:1fr}.mode-grid{grid-template-columns:repeat(2,1fr)}.game-layout{grid-template-columns:1fr;justify-items:center}.board-wrap.with-clock{width:calc(min( min(68vh,620px), calc(100vw - 92px)) + 62px);grid-template-columns:48px minmax(0,1fr)}.board-wrap.with-clock .board-frame{width:min( min(68vh,620px), calc(100vw - 92px))}.side-panel{width:calc(var(--board-size) + 56px);max-width:100%}.content-grid{grid-template-columns:1fr}.nav .navbtn{padding:9px 8px;font-size:13px}.shell{padding:23px 15px 55px}}
+@media(max-width:560px){.board-wrap.with-clock{width:calc(100vw - 20px);grid-template-columns:42px minmax(0,1fr);column-gap:5px}.board-wrap.with-clock .board-frame{width:calc(100vw - 67px)}.with-clock>.clock-rail{padding:42px 0}.with-clock .clock{min-height:85px}.with-clock .clock strong{font-size:14px}.topbar{padding:0 12px;height:64px}.brand{font-size:19px}.clover{width:29px;height:29px}.nav{gap:1px}.navbtn{font-size:12px!important;padding:8px 6px!important}.auth .btn{padding:8px 9px;font-size:12px}.hero{padding-top:15px}.hero h1{font-size:42px}.mode-grid{gap:8px}.mode-card{padding:13px}.page-title{font-size:26px}.shell{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="clover">♣</div> Clover<span>Chess</span></div>
+  <nav class="nav">
+    <button class="navbtn active" data-page="home">Home</button>
+    <button class="navbtn" data-page="friends">Friends</button>
+    <button class="navbtn" data-page="playground">Playground</button>
+    <button class="navbtn" data-page="settings">Settings</button>
+  </nav>
+  <div class="auth" id="authArea">
+    <button class="btn secondary small" onclick="openAuth('signin')">Sign in</button>
+    <button class="btn primary small" onclick="openAuth('register')">Register</button>
+  </div>
+</header>
+<main class="shell">
+<section class="page active" id="home">
+  <div class="hero hero-simple">
+    <div><div class="eyebrow">WELCOME TO CLOVERCHESS</div><h1>Nah twin.</h1><p>Just chess. Pick your time control, make your moves, and challenge your friends.</p><div class="hero-actions"><button class="btn primary" onclick="startGame()">▶ &nbsp; Play</button><button class="btn secondary" onclick="go('playground')">Open playground</button></div></div>
+  </div>
+  <div class="section-head"><div><h2>Choose your time control</h2><p>Pick a pace that suits your game.</p></div><div class="dropdown-wrap"><button class="btn secondary small" onclick="toggleModeMenu()">More modes⌄</button><div class="dropdown" id="modeMenu"><button onclick="chooseMode('Custom','10 min')">Custom <small>Set your own pace</small></button></div></div></div>
+  <div class="mode-grid" id="modeGrid">
+    <button class="mode-card selected" data-mode="Blitz" onclick="chooseMode('Blitz','5 min')"><div class="mode-icon">⚡</div><strong>Blitz</strong><span>5 min · Fast decisions</span></button>
+    <button class="mode-card" data-mode="Bullet" onclick="chooseMode('Bullet','1 min')"><div class="mode-icon">🚀</div><strong>Bullet</strong><span>1 min · Lightning quick</span></button>
+    <button class="mode-card" data-mode="Rapid" onclick="chooseMode('Rapid','10 min')"><div class="mode-icon">⏱</div><strong>Rapid</strong><span>10 min · Room to think</span></button>
+    <button class="mode-card" data-mode="Daily" onclick="chooseMode('Daily','1 day')"><div class="mode-icon">☀️</div><strong>Daily</strong><span>1 day · Take your time</span></button>
+  </div>
+</section>
+<section class="page" id="game">
+  <div class="section-head"><div><div class="eyebrow">CLOVER ARENA</div><h2 class="page-title" id="gameTitle">Blitz game</h2><p class="muted">Your game space · Choose a time control and play</p></div><button class="btn secondary small" onclick="go('home')">← Home</button></div>
+  <div class="game-layout game-layout-clock">
+    <div class="board-wrap with-clock">
+      <div class="clock-rail" id="clockRail" hidden>
+        <div class="clock active" id="blackClock"><span>BLACK</span><strong id="blackTime">05:00</strong></div>
+        <div class="clock" id="whiteClock"><span>WHITE</span><strong id="whiteTime">05:00</strong></div>
+      </div>
+      <div class="playerbar"><div class="player-meta"><div class="avatar">♟</div><div><b id="opponentName">Clover Bot</b><div class="rating">Rating <span id="oppRating">1200</span></div></div></div></div>
+      <div class="board" id="gameBoard" aria-label="Chess board"></div>
+      <div class="playerbar"><div class="player-meta"><div class="avatar" id="myAvatar">Y</div><div><b id="myName">Guest</b><div class="rating">Rating <span id="myRating">1200</span></div></div></div></div>
+    </div>
+    <aside class="side-panel"><div class="panel-head"><h3>Game details</h3><span class="pill" id="gameStatus">White to move</span></div><div class="panel-body">
+      <div class="setting" style="padding-top:0"><div><b>Game mode</b><small>Choose your time control</small></div><select class="field" style="width:132px" id="gameModeSelect" onchange="changeGameMode(this.value)"><option value="Bullet">Bullet · 1 min</option><option value="Blitz" selected>Blitz · 5 min</option><option value="Rapid">Rapid · 10 min</option><option value="Daily">Daily · 1 day</option></select></div>
+      <div class="opponent-card"><div class="avatar">♟</div><div><b id="sideOpponent">Clover Bot</b><small>Opponent · <span id="sideOpponentElo">1200</span> ELO</small></div><span class="pill">Ready</span></div>
+      <div class="muted" style="font-size:12px;margin-bottom:7px">MOVE HISTORY</div><div class="move-list" id="moveList"><div class="muted" style="padding:10px">Your moves will appear here.</div></div>
+      <div class="control-row"><button class="btn secondary small" onclick="requestTakeback()">↶ Takeback</button><button class="btn secondary small" onclick="flipBoard()">⇅ Flip</button><button class="btn secondary small" onclick="resetGame()">↻ Reset</button></div>
+      <div class="control-row"><button class="btn primary small" onclick="newGame()">New game</button></div>
+      <div class="hint">Select a piece, then a highlighted square. This demo lets you play both colours. Castling, en passant and promotion are handled by the chess rules engine.</div>
+    </div></aside>
+  </div>
+</section>
+<section class="page" id="playground">
+  <div class="section-head"><div><div class="eyebrow">ANALYSIS STUDIO</div><h2 class="page-title">Playground</h2><p class="muted">Experiment with positions and move either side. No clock, no pressure.</p></div><button class="btn primary small" onclick="go('playground')">♟ Practice mode</button></div>
+  <div class="game-layout">
+    <div class="board-wrap"><div class="playerbar"><b>Black pieces</b><span class="rating">Analysis board</span></div><div class="board" id="playBoard"></div><div class="playerbar"><b>White pieces</b><span class="rating" id="playTurn">White to move</span></div></div>
+    <aside class="side-panel"><div class="panel-head"><h3>Position tools</h3><span class="pill">ANALYSIS</span></div><div class="panel-body"><div class="move-list" id="playMoves" style="height:250px"><div class="muted" style="padding:10px">Explore a line to get started.</div></div><div class="control-row"><button class="btn secondary small" onclick="playUndo()">↶ Undo</button><button class="btn secondary small" onclick="playReset()">↻ Starting position</button></div><div class="control-row"><button class="btn secondary small" onclick="playFlip()">⇅ Flip board</button></div><p class="hint">Tap any piece and a destination square. Legal moves are highlighted. Use the playground to test openings, tactics, and ideas.</p></div></aside>
+  </div>
+</section>
+<section class="page" id="friends">
+  <div class="eyebrow">YOUR CHESS CIRCLE</div><h2 class="page-title">Friends</h2><p class="muted">Add players by username and challenge them to a duel.</p>
+  <div class="content-grid">
+    <div class="card"><h3>Find a player</h3><div class="form-row"><input class="field" id="friendSearch" placeholder="Enter exact username"><button class="btn primary" onclick="addFriend()">Add</button></div><div class="hint">Demo accounts are stored on this device. You can add any registered local username.</div><div class="error" id="friendError"></div></div>
+    <div class="card"><h3>Friend requests & duels</h3><div id="duelList" class="list"><div class="empty">No duel invites yet. Add a friend to get started.</div></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>Your friends <span class="muted" id="friendCount"></span></h3><div id="friendsList" class="list"><div class="empty">No friends yet. Search for a username above.</div></div></div>
+  </div>
+</section>
+<section class="page" id="settings">
+  <div class="eyebrow">MAKE IT YOURS</div><h2 class="page-title">Settings</h2><p class="muted">Tune the board and the interface to your preference.</p>
+  <div class="content-grid">
+    <div class="card"><h3>Appearance</h3>
+      <div class="setting"><div><b>Site theme</b><small>Choose your CloverChess colour palette</small></div><select class="field" style="width:145px" id="themeSelect" onchange="setTheme(this.value)"><option value="orange">Orange & charcoal</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="light">Light</option></select></div>
+      <div class="setting"><div><b>Board style</b><small>Square colours</small></div><select class="field" style="width:145px" id="boardSelect" onchange="setBoardStyle(this.value)"><option value="classic">Classic wood</option><option value="slate">Slate</option><option value="ocean">Ocean</option><option value="mono">Monochrome</option></select></div>
+      <div class="setting"><div><b>Piece design</b><small>Choose the piece set</small></div><select class="field" style="width:145px" id="pieceSelect" onchange="setPieceStyle(this.value)"><option value="classic">Classic Unicode</option><option value="bold">Bold symbols</option><option value="minimal">Minimal symbols</option></select></div>
+    </div>
+    <div class="card"><h3>Gameplay</h3>
+      <div class="setting"><div><b>Pre-moves</b><small>Queue a move while it's the other side's turn</small></div><input type="checkbox" class="switch" id="premove" onchange="saveSettings()"></div>
+      <div class="setting"><div><b>Legal move hints</b><small>Show available squares for a selected piece</small></div><input type="checkbox" class="switch" id="hints" checked onchange="saveSettings()"></div>
+      <div class="setting"><div><b>Coordinates</b><small>Show file and rank labels</small></div><input type="checkbox" class="switch" id="coords" checked onchange="saveSettings()"></div>
+      <div class="setting"><div><b>Sound effects</b><small>Move and game notifications</small></div><input type="checkbox" class="switch" id="sounds" onchange="saveSettings()"></div>
+    </div>
+    <div class="card"><h3>Account & rating</h3><div id="accountSettings" class="muted">You're playing as a guest. Register to keep a local profile and rating.</div><div style="margin-top:14px"><button class="btn primary small" onclick="openAuth('register')">Create account</button> <button class="btn secondary small" onclick="logout()">Sign out</button></div></div>
+    <div class="card"><h3>About CloverChess</h3><p class="muted">A simple, original chess playground with time controls, local profiles, friends, ratings, and board customisation.</p><p class="muted" style="font-size:12px">This is a front-end demo. Accounts and friend lists are saved only in this browser. Online matchmaking, secure server authentication, and real-time multiplayer need a backend.</p></div>
+  </div>
+</section>
+<footer class="footer"><span>♣ CloverChess · Play thoughtfully.</span><span>Original chess experience · Built for the love of the game</span></footer>
+</main>
+<div class="modal-backdrop" id="profileModal"><div class="modal"><h2>Your profile</h2><p>Your CloverChess player card.</p><div class="person" style="margin:12px 0"><div class="avatar" id="profileAvatar">C</div><div class="person-info"><b id="profileName">Guest</b><small>Player rating · <span id="profileRating">1200</span> ELO</small></div></div><div class="modal-actions"><button class="btn secondary" onclick="closeProfile()">Close</button><button class="btn primary" onclick="closeProfile();go('settings')">Settings</button><button class="btn secondary" onclick="closeProfile();logout()">Sign out</button></div></div></div>
+<div class="modal-backdrop" id="authModal"><div class="modal"><h2 id="authTitle">Create your account</h2><p id="authSubtitle">Choose a username to start your chess journey.</p><input class="field" id="authUser" placeholder="Username (3–16 characters)" maxlength="16" autocomplete="username"><input class="field" id="authPass" type="password" placeholder="Password (demo only)" autocomplete="current-password"><div class="error" id="authError"></div><div class="modal-actions"><button class="btn secondary" onclick="closeAuth()">Cancel</button><button class="btn primary" id="authSubmit" onclick="submitAuth()">Register</button></div><p style="margin-top:13px">No email verification. Demo account data stays in this browser only.</p></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const files='abcdefgh';
+const glyphs={w:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
+let mode='Blitz',timeLabel='5 min',game=null,playGame=null,selected=null,playSelected=null,flipped=false,playFlipped=false,lastMove=null,authMode='register',currentUser=null,gameClock=300,whiteSecs=300,blackSecs=300,clockTimer=null,gameStarted=false;
+const defaults={theme:'orange',board:'classic',pieces:'classic',premove:false,hints:true,coords:true,sounds:false};
+let settings={...defaults};
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
+let users=read('clover_users',{}),friends=read('clover_friends',[]),duels=read('clover_duels',[]);
+function persist(){localStorage.setItem('clover_users',JSON.stringify(users));localStorage.setItem('clover_friends',JSON.stringify(friends));localStorage.setItem('clover_duels',JSON.stringify(duels))}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2100)}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='friends')renderFriends();if(page==='settings')renderSettings();if(page==='playground')renderBoard('playBoard',playGame,playSelected,playFlipped,true)}
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+function chooseMode(m,t){mode=m;timeLabel=t;document.querySelectorAll('.mode-card').forEach(c=>c.classList.toggle('selected',c.dataset.mode===m));$('modeMenu').classList.remove('open');toast(m+' selected')}
+function toggleModeMenu(){$('modeMenu').classList.toggle('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('.dropdown-wrap'))$('modeMenu').classList.remove('open')});
+function startGame(){newGame(true);$('gameTitle').textContent=mode+' game';if($('gameModeSelect'))$('gameModeSelect').value=mode;go('game');tickClock()}
+function changeGameMode(v){const times={Bullet:'1 min',Blitz:'5 min',Rapid:'10 min',Daily:'1 day'};chooseMode(v,times[v]);$('gameTitle').textContent=v+' game';newGame(true);tickClock()}
+function openProfile(){if(!currentUser){openAuth('signin');return}$('profileAvatar').textContent=currentUser[0].toUpperCase();$('profileName').textContent=currentUser;$('profileRating').textContent=users[currentUser].rating;$('profileModal').classList.add('show')}
+function closeProfile(){$('profileModal').classList.remove('show')}
+$('profileModal').addEventListener('click',e=>{if(e.target===$('profileModal'))closeProfile()});
+function parseTime(){if(timeLabel.includes('day'))return 86400;return Math.max(60,parseInt(timeLabel)||5)*60}
+function newGame(started=true){clearInterval(clockTimer);gameStarted=started;$('clockRail').hidden=!started;game=new Chess();selected=null;flipped=false;lastMove=null;gameClock=parseTime();whiteSecs=blackSecs=gameClock;renderBoard('gameBoard',game,selected,flipped,false);renderMoves();updateClocks();$('gameStatus').textContent='White to move';$('opponentName').textContent='Clover Bot';$('oppRating').textContent='1200';if($('sideOpponent'))$('sideOpponent').textContent='Clover Bot';if($('sideOpponentElo'))$('sideOpponentElo').textContent='1200';$('myName').textContent=currentUser||'Guest';$('myAvatar').textContent=(currentUser||'Y')[0].toUpperCase();$('myRating').textContent=currentUser?users[currentUser].rating:1200;updateClocks()}
+function resetGame(){newGame(true);tickClock();toast('Board reset')}
+function fmt(n){const h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=Math.floor(n%60);return h?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')}
+function updateClocks(){
+ if(!game)return;
+ $('whiteTime').textContent=fmt(whiteSecs);$('blackTime').textContent=fmt(blackSecs);
+ $('whiteClock').classList.toggle('active',game.turn()==='w'&&!game.game_over());
+ $('blackClock').classList.toggle('active',game.turn()==='b'&&!game.game_over());
+}
+function tickClock(){
+ clearInterval(clockTimer);
+ if(!game||game.game_over())return;
+ clockTimer=setInterval(()=>{
+   if(!game||game.game_over()){clearInterval(clockTimer);return}
+   if(game.turn()==='w')whiteSecs=Math.max(0,whiteSecs-1);else blackSecs=Math.max(0,blackSecs-1);
+   updateClocks();
+   if(whiteSecs===0||blackSecs===0){
+     clearInterval(clockTimer);$('gameStatus').textContent='Time expired';
+     toast((whiteSecs===0?'Black':'White')+' wins on time');
+     $('whiteClock').classList.remove('active');$('blackClock').classList.remove('active');
+   }
+ },1000);
+}
+function playCheckmateSound(){
+ try{
+   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+   const ctx=new Ctx(),now=ctx.currentTime;
+   [523.25,659.25,783.99].forEach((freq,i)=>{
+     const osc=ctx.createOscillator(),gain=ctx.createGain();
+     osc.type='sine';osc.frequency.value=freq;
+     gain.gain.setValueAtTime(.0001,now+i*.13);
+     gain.gain.exponentialRampToValueAtTime(.12,now+i*.13+.025);
+     gain.gain.exponentialRampToValueAtTime(.0001,now+i*.13+.42);
+     osc.connect(gain);gain.connect(ctx.destination);
+     osc.start(now+i*.13);osc.stop(now+i*.13+.44);
+   });
+   setTimeout(()=>ctx.close(),1000);
+ }catch(e){}
+}
+function renderBoard(id,chess,sel,flip,isPlay){
+ const el=$(id);if(!chess)return;
+ let frame=el.parentElement;
+ if(!frame.classList.contains('board-frame')){
+   frame=document.createElement('div');frame.className='board-frame';
+   el.parentNode.insertBefore(frame,el);frame.appendChild(el);
+   const ranks=document.createElement('div');ranks.className='rank-labels';ranks.id=id+'Ranks';frame.insertBefore(ranks,el);
+   const filesEl=document.createElement('div');filesEl.className='file-labels';filesEl.id=id+'Files';frame.appendChild(filesEl);
+ }
+ const ranks=$(id+'Ranks'),filesEl=$(id+'Files');ranks.innerHTML='';filesEl.innerHTML='';
+ for(let i=0;i<8;i++){let x=document.createElement('span');x.textContent=flip?i+1:8-i;ranks.appendChild(x)}
+ for(let i=0;i<8;i++){let x=document.createElement('span');x.textContent=files[flip?7-i:i];filesEl.appendChild(x)}
+ el.innerHTML='';
+ const legal=sel&&settings.hints?chess.moves({square:sel,verbose:true}).map(m=>m.to):[];
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+   let rank=flip?r+1:8-r,file=flip?7-c:c,sq=files[file]+rank,p=chess.get(sq),d=document.createElement('div');
+   d.className='square '+((r+c)%2===0?'light':'dark');
+   if(sq===sel)d.classList.add('selected');
+   if(lastMove&&lastMove.includes(sq)&&!isPlay)d.classList.add('last');
+   if(legal.includes(sq))d.classList.add(p?'capture':'legal');
+   if(p){let piece=document.createElement('span');piece.className='piece '+(p.color==='w'?'white':'black');piece.textContent=glyphs[p.color][p.type];d.appendChild(piece)}
+   d.addEventListener('click',()=>squareClick(sq,isPlay));el.appendChild(d);
+ }
+}
+function squareClick(sq,isPlay){let ch=isPlay?playGame:game,sel=isPlay?playSelected:selected;if(!ch||(!isPlay&&(!gameStarted||whiteSecs<=0||blackSecs<=0||game.game_over())))return;if(sel){let result=ch.move({from:sel,to:sq,promotion:'q'});if(result){if(isPlay){playSelected=null;renderBoard('playBoard',playGame,null,playFlipped,true);renderPlayMoves()}else{lastMove=[result.from,result.to];selected=null;renderBoard('gameBoard',game,null,flipped,false);renderMoves();$('gameStatus').textContent=game.game_over()?(game.in_checkmate()?'Checkmate':game.in_draw()?'Draw':'Game over'):(game.in_check()?'Check':(game.turn()==='w'?'White to move':'Black to move'));updateClocks();if(game.game_over()){clearInterval(clockTimer);if(game.in_checkmate())playCheckmateSound();finishRating()}else tickClock()}return}}
+if(ch.get(sq)&&ch.get(sq).color===ch.turn()){if(isPlay)playSelected=sq;else selected=sq}else{if(isPlay)playSelected=null;else selected=null}
+renderBoard(isPlay?'playBoard':'gameBoard',ch,isPlay?playSelected:selected,isPlay?playFlipped:flipped,isPlay)}
+function renderMoves(){let hist=game.history();$('moveList').innerHTML=hist.length?'':'<div class="muted" style="padding:10px">Your moves will appear here.</div>';for(let i=0;i<hist.length;i+=2){let row=document.createElement('div');row.className='move-row';row.innerHTML='<span>'+(i/2+1)+'.</span><span></span><span></span>';row.children[1].textContent=hist[i];row.children[2].textContent=hist[i+1]||'';$('moveList').appendChild(row)}}
+function requestTakeback(){toast('Takeback request sent · the board position stays unchanged')}
+function flipBoard(){flipped=!flipped;renderBoard('gameBoard',game,selected,flipped,false)}
+function finishRating(){if(!currentUser)return;let u=users[currentUser];u.rating=Math.max(100,u.rating+(game.in_checkmate()?12:game.in_draw()?3:0));persist();$('myRating').textContent=u.rating;toast('Game complete · rating updated')}
+function playReset(){playGame=new Chess();playSelected=null;renderBoard('playBoard',playGame,null,playFlipped,true);renderPlayMoves();$('playTurn').textContent='White to move'}
+function playUndo(){playGame.undo();playSelected=null;renderBoard('playBoard',playGame,null,playFlipped,true);renderPlayMoves()}
+function playFlip(){playFlipped=!playFlipped;renderBoard('playBoard',playGame,playSelected,playFlipped,true)}
+function renderPlayMoves(){let h=playGame.history();$('playMoves').innerHTML=h.length?'':'<div class="muted" style="padding:10px">Explore a line to get started.</div>';for(let i=0;i<h.length;i+=2){let row=document.createElement('div');row.className='move-row';row.innerHTML='<span>'+(i/2+1)+'.</span><span></span><span></span>';row.children[1].textContent=h[i];row.children[2].textContent=h[i+1]||'';$('playMoves').appendChild(row)}$('playTurn').textContent=playGame.turn()==='w'?'White to move':'Black to move'}
+function openAuth(m){authMode=m;$('authTitle').textContent=m==='register'?'Create your account':'Welcome back';$('authSubtitle').textContent=m==='register'?'Choose a unique username to start playing.':'Sign in with your CloverChess username.';$('authSubmit').textContent=m==='register'?'Register':'Sign in';$('authError').textContent='';$('authUser').value='';$('authPass').value='';$('authModal').classList.add('show')}
+function closeAuth(){$('authModal').classList.remove('show')}
+function submitAuth(){let name=$('authUser').value.trim(),pass=$('authPass').value;if(!/^[a-zA-Z0-9_]{3,16}$/.test(name)){$('authError').textContent='Use 3–16 letters, numbers, or underscores.';return}if(pass.length<4){$('authError').textContent='Password must be at least 4 characters.';return}if(authMode==='register'){if(users[name]){$('authError').textContent='That username is already taken.';return}users[name]={password:pass,rating:1200};}else if(!users[name]||users[name].password!==pass){$('authError').textContent='Username or password is incorrect.';return}currentUser=name;localStorage.setItem('clover_session',name);persist();closeAuth();updateAuth();toast('Welcome, '+name+'!')}
+function updateAuth(){let a=$('authArea');if(currentUser){a.innerHTML='<button class="btn secondary small" onclick="openProfile()">♟ Profile</button>'}else a.innerHTML='<button class="btn secondary small" onclick="openAuth(\'signin\')">Sign in</button><button class="btn primary small" onclick="openAuth(\'register\')">Register</button>'}
+function logout(){currentUser=null;localStorage.removeItem('clover_session');updateAuth();toast('Signed out')}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addFriend(){let name=$('friendSearch').value.trim(),err=$('friendError');err.textContent='';if(!currentUser){err.textContent='Sign in first to add friends.';return}if(!users[name]){err.textContent='No local player found with that username.';return}if(name===currentUser){err.textContent='You cannot add yourself.';return}if(friends.includes(name)){err.textContent='You already added this player.';return}friends.push(name);persist();$('friendSearch').value='';renderFriends();toast(name+' added to friends')}
+function renderFriends(){if(!currentUser){$('friendsList').innerHTML='<div class="empty">Sign in to create your friends list.</div>';$('friendCount').textContent='';return}$('friendCount').textContent='('+friends.length+')';$('friendsList').innerHTML=friends.length?'':'<div class="empty">No friends yet. Add a registered local username above.</div>';friends.forEach(n=>{let p=document.createElement('div');p.className='person';p.innerHTML='<div class="avatar">'+escapeHtml(n[0].toUpperCase())+'</div><div class="person-info"><b>'+escapeHtml(n)+'</b><small>Rating '+users[n].rating+'</small></div><span class="pill">Friend</span><button class="btn primary small" onclick="duel(\''+escapeHtml(n)+'\')">Duel</button><button class="btn secondary small" onclick="removeFriend(\''+escapeHtml(n)+'\')">×</button>';$('friendsList').appendChild(p)});$('duelList').innerHTML=duels.length?'':'<div class="empty">No duel invites yet. Challenge a friend.</div>';duels.forEach((d,i)=>{let p=document.createElement('div');p.className='person';p.innerHTML='<div class="avatar">⚔</div><div class="person-info"><b>'+escapeHtml(d.from)+' challenged you</b><small>'+escapeHtml(d.mode)+' · '+escapeHtml(d.time)+'</small></div><button class="btn primary small" onclick="acceptDuel('+i+')">Accept</button>'; $('duelList').appendChild(p)})}
+function removeFriend(n){friends=friends.filter(x=>x!==n);persist();renderFriends()}
+function duel(n){duels.push({from:currentUser,mode,time:timeLabel,to:n});persist();toast('Duel invite sent to '+n+' (local demo)')}
+function acceptDuel(i){let d=duels[i];duels.splice(i,1);persist();chooseMode(d.mode,d.time);startGame();renderFriends();toast('Duel started')}
+function setTheme(v){document.body.classList.remove('theme-forest','theme-midnight','theme-light');if(v!=='orange')document.body.classList.add('theme-'+v);settings.theme=v;saveSettings()}
+function setBoardStyle(v){settings.board=v;document.documentElement.style.setProperty('--sq-light',({classic:'#e8d6b9',slate:'#cbd1d7',ocean:'#d6e6e8',mono:'#dedede'})[v]);document.documentElement.style.setProperty('--sq-dark',({classic:'#b77952',slate:'#697887',ocean:'#5796a5',mono:'#777777'})[v]);saveSettings();if(game)renderBoard('gameBoard',game,selected,flipped,false);renderBoard('playBoard',playGame,playSelected,playFlipped,true)}
+function setPieceStyle(v){settings.pieces=v;document.querySelectorAll('.piece').forEach(p=>p.style.fontWeight=v==='bold'?'900':v==='minimal'?'400':'');saveSettings()}
+function saveSettings(){settings.premove=$('premove').checked;settings.hints=$('hints').checked;settings.coords=$('coords').checked;settings.sounds=$('sounds').checked;localStorage.setItem('clover_settings',JSON.stringify(settings));if(game)renderBoard('gameBoard',game,selected,flipped,false);renderBoard('playBoard',playGame,playSelected,playFlipped,true)}
+function renderSettings(){$('themeSelect').value=settings.theme;$('boardSelect').value=settings.board;$('pieceSelect').value=settings.pieces;$('premove').checked=settings.premove;$('hints').checked=settings.hints;$('coords').checked=settings.coords;$('sounds').checked=settings.sounds;$('accountSettings').textContent=currentUser?'Signed in as '+currentUser+' · Rating '+users[currentUser].rating+' · Stored on this device.':'You are playing as a guest. Register to keep a local profile and rating.'}
+function boot(){settings={...defaults,...read('clover_settings',{})};currentUser=localStorage.getItem('clover_session');if(currentUser&&!users[currentUser])currentUser=null;setTheme(settings.theme);setBoardStyle(settings.board);setPieceStyle(settings.pieces);$('premove').checked=settings.premove;$('hints').checked=settings.hints;$('coords').checked=settings.coords;$('sounds').checked=settings.sounds;playGame=new Chess();newGame(false);updateAuth()}
+boot();
+</script>
+</body>
+</html>
